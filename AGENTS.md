@@ -7,7 +7,17 @@ Dokumen ini adalah instruksi operasional wajib bagi AI agent dan pengembang yang
 ## 1. Alur Kerja Git & Percabangan
 - **Branch Terpisah:** Selalu buat dan bekerja di branch fitur/perbaikan (`feat/*`, `fix/*`, `chore/*`). Dilarang keras push atau commit langsung ke branch `main`.
 - **Commit Kecil & Rapi:** Terapkan aturan *1 perubahan logis = 1 commit* dengan format [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `chore:`, `test:`, `docs:`).
-- **Pencatatan Changelog:** Setiap perubahan wajib dicatat pada berkas harian di `docs/changelogs/YYYY-MM-DD_<topik>.md` sebelum commit diselesaikan.
+- **Batasan Tindakan Git:** Agent dilarang menjalankan `git merge` ke `main`, `git push`, maupun `git tag`. Ketiga tindakan ini sepenuhnya wewenang pemilik proyek.
+- **Kontrak Lintas Repo:** Perubahan protokol proxy (`CIBATU-PROXY-V2`) atau API publik wajib diterapkan di `sistem-desa-cibatu` dan `cibatu-vibe-ai` pada branch bernama sama, mengacu `docs/proxy-signature.md`, serta dicatat di `docs/COMPATIBILITY.md`.
+
+---
+
+## 1B. Changelog & Manajemen Versi (SemVer)
+- **Changelog Harian:** Setiap commit wajib dicatat pada `docs/changelogs/YYYY-MM-DD_<topik>.md` (waktu, tipe, ringkasan, file, commit, test, dampak/risiko, rollback, tindakan manual). Jangan membuat commit terpisah hanya untuk memperbarui hash commit.
+- **Skema Versi:** SemVer `MAJOR.MINOR.PATCH` dengan annotated tag `vX.Y.Z` (melanjutkan seri `1.x` → `2.x`). Versi hanya naik saat persiapan merge ke `main`, bukan tiap commit di branch kerja.
+- **Aturan Kenaikan:** `fix`/`security`/`chore` = **PATCH**, `feat` = **MINOR**, *breaking change* (kontrak proxy, perubahan endpoint/env merusak) = **MAJOR**.
+- **Sumber Kebenaran Tunggal:** Field `"version"` di `package.json`. Dilarang memakai `npm version` dengan pembuatan commit/tag otomatis (gunakan `--no-git-tag-version` atau edit langsung). Nomor versi aplikasi tidak diekspos ke endpoint/header publik.
+- **Ringkasan Rilis & Prosedur:** Catat ringkasan rilis di `CHANGELOG.md` root (*Keep a Changelog*: `Added`/`Changed`/`Fixed`/`Security`/`Removed`) dengan tautan ke `docs/changelogs/`. Pada commit terakhir branch siap merge, agent menyiapkan `chore(release): vX.Y.Z` (`package.json`, `CHANGELOG.md` beserta catatan migrasi/rollback, dan `docs/COMPATIBILITY.md` bila relevan) lalu memberikan perintah `git tag -a vX.Y.Z -m "..."` untuk dijalankan pemilik proyek setelah merge.
 
 ---
 
@@ -26,7 +36,8 @@ Dokumen ini adalah instruksi operasional wajib bagi AI agent dan pengembang yang
 ---
 
 ## 4. Quality Gate & Standar Kode
-- **Verifikasi Build:** Setiap commit wajib lolos pengujian `npm run lint` dan `npm run build` tanpa error.
+- **Verifikasi Wajib:** Setiap perubahan wajib lolos `npm run lint`, `npm test`, `npm run build`, serta pemeriksaan `npm audit --omit=dev` (laporkan output nyata tanpa melonggarkan aturan/test).
+- **Kebersihan Diff:** Periksa `git diff` bebas dari secret, token, dan PII warga sebelum selesai.
 - **Larangan Perintah Destruktif:** Dilarang menjalankan `git reset --hard`, `git push --force`, atau `npm audit fix --force` tanpa izin tertulis dari pemilik proyek.
 
 <!-- BEGIN:nextjs-agent-rules -->
