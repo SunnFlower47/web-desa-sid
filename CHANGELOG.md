@@ -6,6 +6,24 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 
 ---
 
+## [2.0.3] - 2026-12-13
+
+> **XSS Hardening, Server-Side Sanitization & ESLint Guard** — Detail harian: [2026-12-13_xss_ssrf_hardening.md](docs/changelogs/2026-12-13_xss_ssrf_hardening.md)
+
+### Added
+- Salinan korpus uji XSS lintas repo [docs/xss-test-corpus.json](docs/xss-test-corpus.json), helper sanitasi `src/lib/html-sanitizer.js` (`sanitizeBeritaHtml`, `sanitizeExternalHttpUrl`, `serializeSafeJsonLd`), Server Component `SafeHtml.jsx`, serta aturan ESLint `react/no-danger: error` (allowlist tunggal `SafeHtml.jsx`).
+
+### Security
+- Memindahkan pengambilan dan sanitasi konten detail berita (`src/app/info/berita/[slug]/page.jsx`) ke render sisi server menggunakan `sanitize-html` dengan allowlist ketat (tanpa `data:` URL/`http://` untuk `img`, memaksa `rel="noopener noreferrer"` pada tautan, serta sanitasi URL tautan eksternal).
+- Menghapus `<style dangerouslySetInnerHTML>` pada `src/app/layout.jsx` dengan memvalidasi hex `warna_primer` ketat dan menyuntikkan CSS custom properties aman lewat properti `style` pada `<html>`.
+- Mengubah popup Leaflet pada `src/components/map/VillageMap.jsx` agar memakai node DOM `.textContent` tanpa interpolasi string HTML.
+
+### Migration & Rollback
+- **Migrasi**: Jalankan `npm ci` dan rebuild aplikasi; pastikan `INTERNAL_API_URL`, `PROXY_SIGNING_KEY`, dan `PROXY_KEY_ID` dikonfigurasi di runtime produksi untuk SSR halaman detail berita.
+- **Rollback**: `git revert <range_commit>` dan rebuild aplikasi.
+
+---
+
 ## [2.0.2] - 2026-12-13
 
 > **Quick Security Hardening (Docker, CSP/Security Headers, Clear-Cache Auth)** — Detail harian: [2026-12-13_hardening_quick.md](docs/changelogs/2026-12-13_hardening_quick.md)

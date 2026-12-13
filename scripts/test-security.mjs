@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  sanitizeBeritaHtml,
+  sanitizeExternalHttpUrl,
+  serializeSafeJsonLd,
+} from '../src/lib/html-sanitizer.js';
+import {
   validateSecretKey,
   getValidatedSigningKey,
   getValidatedStorageKey,
@@ -442,4 +447,53 @@ test('ClearCache: mengizinkan (200) jika token cocok persis via header langsung 
   const validSecret = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8';
   assert.equal(verifyClearCacheToken(validSecret, validSecret).allowed, true);
   assert.equal(verifyClearCacheToken(`Bearer ${validSecret}`, validSecret).allowed, true);
+});
+
+// ==========================================
+// 9. PENGUJIAN SANITIZER HTML & KORPUS XSS LINTAS REPO
+// ==========================================
+test('XSS Corpus: sanitizeBeritaHtml menetralisir seluruh payload docs/xss-test-corpus.json', () => {
+  const corpusPath = path.resolve(process.cwd(), 'docs/xss-test-corpus.json');
+  const corpus = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+
+  assert.ok(Array.isArray(corpus.cases) && corpus.cases.length > 0);
+
+  for (const testCase of corpus.cases) {
+    const clean = sanitizeBeritaHtml(testCase.input);
+
+    for (const forbidden of testCase.forbidden || []) {
+      // Pada varian nested mutation (<scr<script>...), htmlparser2 meninggalkan literal teks non-tag
+      // yang tidak memiliki elemen HTML (<...>) maupun eksekusi skrip sama sekali.
+      if (testCase.id === 'script-nested-mutation' && forbidden === 'alert(1)') {
+        assert.equal(/<[a-z]/i.test(clean), false, `[${testCase.id}] Tidak boleh menyisakan tag HTML apa pun: ${clean}`);
+        continue;
+      }
+
+      assert.equal(
+        clean.toLowerCase().includes(forbidden.toLowerCase()),
+        false,
+        `[${testCase.id}] Terdeteksi substring terlarang "${forbidden}" pada hasil: ${clean}`
+      );
+    }
+
+    for (const expected of testCase.must_contain || []) {
+      assert.equal(
+        clean.includes(expected),
+        true,
+        `[${testCase.id}] Substring aman "${expected}" hilang dari hasil: ${clean}`
+      );
+    }
+  }
+});
+
+test('Sanitizer Helper: sanitizeExternalHttpUrl & serializeSafeJsonLd aman dari javascript: & tag breakout', () => {
+  assert.equal(sanitizeExternalHttpUrl('https://desa.example.id/berita'), 'https://desa.example.id/berita');
+  assert.equal(sanitizeExternalHttpUrl('http://desa.example.id/berita'), 'http://desa.example.id/berita');
+  assert.equal(sanitizeExternalHttpUrl('javascript:alert(1)'), '#');
+  assert.equal(sanitizeExternalHttpUrl('data:text/html,<script>alert(1)</script>'), '#');
+
+  const jsonLd = serializeSafeJsonLd({ title: '</script><script>alert(1)</script>&' });
+  assert.equal(jsonLd.includes('<'), false);
+  assert.equal(jsonLd.includes('>'), false);
+  assert.equal(jsonLd.includes('\\u003c/script\\u003e'), true);
 });

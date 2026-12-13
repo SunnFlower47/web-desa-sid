@@ -46,13 +46,20 @@ export default function VillageMap({ fasilitas = [] }) {
 
   const onEachFeature = (feature, layer) => {
     if (feature.properties) {
-      const popupContent = `
-        <div class="text-center font-outfit">
-          <h3 class="font-bold text-slate-800 border-b pb-1 mb-2">${namaDesa}</h3>
-          <p class="text-sm text-slate-600">Wilayah Administratif</p>
-        </div>
-      `;
-      layer.bindPopup(popupContent);
+      const container = document.createElement('div');
+      container.className = 'text-center font-outfit';
+
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'font-bold text-slate-800 border-b pb-1 mb-2';
+      titleEl.textContent = namaDesa || 'Desa Cibatu';
+
+      const subtitleEl = document.createElement('p');
+      subtitleEl.className = 'text-sm text-slate-600';
+      subtitleEl.textContent = 'Wilayah Administratif';
+
+      container.appendChild(titleEl);
+      container.appendChild(subtitleEl);
+      layer.bindPopup(container);
     }
   };
 

@@ -1,5 +1,13 @@
 // src/lib/server-api.js
 import { headers } from 'next/headers';
+import {
+  getValidatedSigningKey,
+  buildCanonicalQuery,
+  hashBody,
+  buildCanonicalString,
+  calculateSignature,
+  generateNonce,
+} from '@/lib/security';
 
 export function getTenantFromHost(host) {
   if (!host) return null;
@@ -80,6 +88,83 @@ export async function getDesaSettings() {
     return json.data || null;
   } catch (error) {
     console.error(`Error fetching desa settings for tenant ${tenantId}:`, error.message);
+    return null;
+  }
+}
+
+export async function serverFetchApi(apiPath, query = {}) {
+  const baseUrl = (process.env.INTERNAL_API_URL || 'http://sistem-desa-cibatu.test').replace(/\/$/, '');
+  const cleanPath = String(apiPath || '').replace(/^\/+/, '');
+  const searchParams = new URLSearchParams(query);
+  const queryString = searchParams.toString();
+
+  let tenantId = null;
+  try {
+    const headersList = await headers();
+    const host = headersList.get('host') || '';
+    tenantId = getTenantFromHost(host);
+  } catch {
+    // Non-request context fallback
+  }
+  tenantId = tenantId || process.env.NEXT_PUBLIC_DEFAULT_TENANT || 'cibatu';
+
+  const { key: signingKey, keyId, error: keyError } = getValidatedSigningKey();
+  const useProxyV2 = Boolean(signingKey && !keyError);
+
+  const targetPath = useProxyV2
+    ? `/api/proxy/v1/${cleanPath}`
+    : `/api/v1/${cleanPath}`;
+
+  const requestHeaders = {
+    'Accept': 'application/json',
+    'X-Tenant': tenantId,
+  };
+
+  if (useProxyV2) {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const nonce = generateNonce();
+    const bodySha256 = hashBody('');
+    const canonicalQuery = buildCanonicalQuery(searchParams);
+    const canonicalString = buildCanonicalString(
+      'GET',
+      targetPath,
+      canonicalQuery,
+      timestamp,
+      nonce,
+      '127.0.0.1',
+      bodySha256,
+      'raw'
+    );
+    const signature = calculateSignature(canonicalString, signingKey);
+
+    Object.assign(requestHeaders, {
+      'User-Agent': 'Cibatu-Next-SSR/2.0',
+      'X-Key-Id': keyId,
+      'X-Timestamp': String(timestamp),
+      'X-Nonce': nonce,
+      'X-Client-Ip': '127.0.0.1',
+      'X-Content-Sha256': bodySha256,
+      'X-Body-Mode': 'raw',
+      'X-Signature': signature,
+    });
+  }
+
+  try {
+    const url = `${baseUrl}${targetPath}${queryString ? `?${queryString}` : ''}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: requestHeaders,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) {
+      return null;
+    }
+
+    return await res.json();
+  } catch (error) {
+    console.error(`[Server-API] Gagal mengambil ${cleanPath}:`, error.message);
     return null;
   }
 }
