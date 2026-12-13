@@ -7,6 +7,13 @@ const eslintConfig = defineConfig([
     rules: {
       "react-hooks/set-state-in-effect": "warn",
       "@next/next/no-img-element": "warn",
+      "react/no-danger": "error",
+    }
+  },
+  {
+    files: ["src/components/ui/SafeHtml.jsx"],
+    rules: {
+      "react/no-danger": "off",
     }
   },
   // Override default ignores of eslint-config-next.

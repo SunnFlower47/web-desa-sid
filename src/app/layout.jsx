@@ -124,19 +124,23 @@ export default async function RootLayout({ children }) {
     );
   }
 
-  const primaryColor = initialDesaData?.warna_primer || '#10b981';
+  const rawPrimaryColor = typeof initialDesaData?.warna_primer === 'string'
+    ? initialDesaData.warna_primer.trim()
+    : '';
+  const primaryColor = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(rawPrimaryColor)
+    ? rawPrimaryColor
+    : '#10b981';
 
   return (
-    <html lang="id">
+    <html
+      lang="id"
+      style={{
+        '--primary-light': primaryColor,
+        '--primary': `color-mix(in srgb, ${primaryColor} 70%, #000000 30%)`,
+      }}
+    >
       <head />
       <body className={`${inter.variable} ${outfit.variable} font-outfit antialiased`}>
-        <style dangerouslySetInnerHTML={{
-          __html: `
-          :root {
-            --primary-light: ${primaryColor} !important;
-            --primary: color-mix(in srgb, ${primaryColor} 70%, #000000 30%) !important;
-          }
-        `}} />
 
         <DesaProvider initialData={initialDesaData}>
           <div className="mesh-gradient" />
