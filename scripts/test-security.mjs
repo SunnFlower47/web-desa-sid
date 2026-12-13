@@ -19,6 +19,7 @@ import {
   extractClientIp,
   isValidIp,
   isValidFieldName,
+  verifyClearCacheToken,
   ALLOWED_PROXY_ROUTES,
 } from '../src/lib/security.js';
 
@@ -417,4 +418,28 @@ test('Multipart: Mendukung multiple file pada field yang sama (foto[]) dan array
   assert.equal(typeof digest, 'string');
   assert.equal(digest.length, 64);
   assert.equal(digest, '0495c8f2fb2531bf8bfa60016f138c88d6361fc36ae5bf637fc4a0fb5a50fa95');
+});
+
+// ==========================================
+// 8. PENGUJIAN TOKEN ENDPOINT /api/clear-cache (CONSTANT-TIME)
+// ==========================================
+test('ClearCache: fail-closed (403) jika CLEAR_CACHE_TOKEN kosong atau < 32 karakter', () => {
+  assert.equal(verifyClearCacheToken('any-token', undefined).status, 403);
+  assert.equal(verifyClearCacheToken('any-token', '').status, 403);
+  assert.equal(verifyClearCacheToken('short-secret', 'short-secret').status, 403);
+});
+
+test('ClearCache: menolak (401) jika token tidak dikirim atau tidak cocok', () => {
+  const validSecret = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8';
+  assert.equal(verifyClearCacheToken(null, validSecret).status, 401);
+  assert.equal(verifyClearCacheToken('', validSecret).status, 401);
+  assert.equal(verifyClearCacheToken('Bearer ', validSecret).status, 401);
+  assert.equal(verifyClearCacheToken('wrong-token-value', validSecret).status, 401);
+  assert.equal(verifyClearCacheToken('Bearer wrong-token-value', validSecret).status, 401);
+});
+
+test('ClearCache: mengizinkan (200) jika token cocok persis via header langsung atau Bearer', () => {
+  const validSecret = 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8';
+  assert.equal(verifyClearCacheToken(validSecret, validSecret).allowed, true);
+  assert.equal(verifyClearCacheToken(`Bearer ${validSecret}`, validSecret).allowed, true);
 });
