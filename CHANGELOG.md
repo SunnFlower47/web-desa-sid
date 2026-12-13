@@ -6,6 +6,22 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 
 ---
 
+## [2.0.2] - 2026-12-13
+
+> **Quick Security Hardening (Docker, CSP/Security Headers, Clear-Cache Auth)** — Detail harian: [2026-12-13_hardening_quick.md](docs/changelogs/2026-12-13_hardening_quick.md)
+
+### Security
+- Menghapus penyalinan `.env` dari `Dockerfile` (`COPY ... .env`) dan memperketat `.dockerignore` (`.env`, `.env.*`, `.git`, `node_modules`, `.next`, `docs`, `scripts`); konfigurasi kini sepenuhnya via variabel lingkungan runtime.
+- Menambahkan `headers()` di `next.config.mjs` untuk seluruh halaman: `Content-Security-Policy` (kompatibel reCAPTCHA v2/v3, Leaflet OSM, aset desa, dan R2 spesifik), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, dan `Strict-Transport-Security` khusus produksi, serta `productionBrowserSourceMaps: false`.
+- Memperketat `images.remotePatterns` di `next.config.mjs` (menghapus `http://localhost:8000`, `http://sistem-desa-cibatu.test`, dan mengganti wildcard `*.r2.dev` dengan host bucket spesifik).
+- Mengunci `POST /api/clear-cache` dengan token server-side `CLEAR_CACHE_TOKEN` (>= 32 karakter, perbandingan waktu-konstan `crypto.timingSafeEqual`, fail-closed `403` jika tidak dikonfigurasi).
+
+### Migration & Rollback
+- **Migrasi**: Pastikan variabel lingkungan produksi disuntikkan pada runtime container (Cloud Run / Docker `-e`), bukan dari file `.env` di image. Opsional: set `CLEAR_CACHE_TOKEN` (>= 32 karakter) jika ingin mengaktifkan endpoint `/api/clear-cache`.
+- **Rollback**: `git revert <range_commit>` dan rebuild image/aplikasi.
+
+---
+
 ## [2.0.1] - 2026-12-12
 
 > **Baseline Manajemen Versi & Fix Layanan Surat** — Detail harian: [2026-12-12_versioning.md](docs/changelogs/2026-12-12_versioning.md)
