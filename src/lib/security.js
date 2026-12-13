@@ -503,3 +503,37 @@ export function redactNik(text) {
   if (!text || typeof text !== 'string') return '';
   return text.replace(/\b(\d{4})\d{8}(\d{4})\b/g, '$1********$2');
 }
+
+/**
+ * Verifikasi token server-side untuk endpoint sensitif POST /api/clear-cache
+ * menggunakan perbandingan waktu-konstan (crypto.timingSafeEqual).
+ * Fail-closed jika CLEAR_CACHE_TOKEN tidak dikonfigurasi atau < 32 karakter.
+ *
+ * @param {string|null|undefined} providedToken
+ * @param {string|null|undefined} expectedToken
+ * @returns {{ allowed: boolean, status: number, reason: string }}
+ */
+export function verifyClearCacheToken(providedToken, expectedToken) {
+  if (!expectedToken || typeof expectedToken !== 'string' || expectedToken.trim().length < 32) {
+    return { allowed: false, status: 403, reason: 'CLEAR_CACHE_DISABLED' };
+  }
+
+  if (!providedToken || typeof providedToken !== 'string' || providedToken.trim().length === 0) {
+    return { allowed: false, status: 401, reason: 'MISSING_TOKEN' };
+  }
+
+  const trimmed = providedToken.trim();
+  const cleanProvided = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, '').trim() : trimmed;
+  if (!cleanProvided) {
+    return { allowed: false, status: 401, reason: 'MISSING_TOKEN' };
+  }
+
+  const expectedHash = crypto.createHash('sha256').update(expectedToken.trim()).digest();
+  const providedHash = crypto.createHash('sha256').update(cleanProvided).digest();
+
+  if (!crypto.timingSafeEqual(expectedHash, providedHash)) {
+    return { allowed: false, status: 401, reason: 'INVALID_TOKEN' };
+  }
+
+  return { allowed: true, status: 200, reason: 'OK' };
+}
