@@ -6,6 +6,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 
 ---
 
+## [2.0.4] - 2026-12-14
+
+> **ATURAN BUKTI & Penjelasan Kasus ke-21 Korpus XSS** — Detail harian: [2026-12-14_xss_corpus_note.md](docs/changelogs/2026-12-14_xss_corpus_note.md)
+
+### Added
+- Aturan pelabelan bukti (`ATURAN BUKTI`: `[Terbukti]`/`[Belum terbukti]`/`[Asumsi]` beserta tabel Klaim → Bukti) pada [AGENTS.md](AGENTS.md).
+- Dokumentasi `expected_per_sanitizer` untuk kasus `script-nested-mutation` di [docs/xss-test-corpus.json](docs/xss-test-corpus.json) (tanpa melonggarkan assertion yang ada) dan test regresi eksplisit pada [scripts/test-security.mjs](scripts/test-security.mjs) yang memverifikasi output `htmlparser2` bebas tag HTML maupun re-mutasi.
+
+### Migration & Rollback
+- **Migrasi**: Tidak ada perubahan runtime aplikasi.
+- **Rollback**: `git revert <range_commit>`.
+
+---
+
 ## [2.0.3] - 2026-12-13
 
 > **XSS Hardening, Server-Side Sanitization & ESLint Guard** — Detail harian: [2026-12-13_xss_ssrf_hardening.md](docs/changelogs/2026-12-13_xss_ssrf_hardening.md)
