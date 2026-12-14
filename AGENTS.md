@@ -35,10 +35,11 @@ Dokumen ini adalah instruksi operasional wajib bagi AI agent dan pengembang yang
 
 ---
 
-## 4. Quality Gate & Standar Kode
+## 4. Quality Gate, Standar Kode & ATURAN BUKTI
 - **Verifikasi Wajib:** Setiap perubahan wajib lolos `npm run lint`, `npm test`, `npm run build`, serta pemeriksaan `npm audit --omit=dev` (laporkan output nyata tanpa melonggarkan aturan/test).
 - **Kebersihan Diff:** Periksa `git diff` bebas dari secret, token, dan PII warga sebelum selesai.
 - **Larangan Perintah Destruktif:** Dilarang menjalankan `git reset --hard`, `git push --force`, atau `npm audit fix --force` tanpa izin tertulis dari pemilik proyek.
+- **ATURAN BUKTI:** Setiap klaim perilaku kode, status keamanan, dan hasil pengujian dalam laporan akhir **wajib** memakai label `[Terbukti]`, `[Belum terbukti]`, atau `[Asumsi]` disertai tabel **Klaim → Bukti** (`file:baris` atau output perintah nyata pasca-edit terakhir). Dilarang menyimpulkan hasil dari memori atau output terpotong.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

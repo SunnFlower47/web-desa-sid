@@ -12,7 +12,11 @@
       "id": "script-nested-mutation",
       "category": "script",
       "input": "<scr<script>ipt>alert(1)</scr</script>ipt>",
-      "forbidden": ["<script", "alert(1)"]
+      "forbidden": ["<script", "alert(1)"],
+      "expected_per_sanitizer": {
+        "symfony_html_sanitizer": "Menghapus elemen malformed beserta isi teks sehingga output kosong.",
+        "sanitize_html_htmlparser2": "Menghapus tag <script> dan meng-escape '>' menjadi karakter literal inert ('ipt&gt;alert(1)ipt&gt;') tanpa satu pun tag HTML (<) maupun eksekusi skrip; teks literal 'alert(1)' diharapkan berbeda antar engine."
+      }
     },
     {
       "id": "img-onerror-handler",

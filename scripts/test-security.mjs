@@ -497,3 +497,14 @@ test('Sanitizer Helper: sanitizeExternalHttpUrl & serializeSafeJsonLd aman dari 
   assert.equal(jsonLd.includes('>'), false);
   assert.equal(jsonLd.includes('\\u003c/script\\u003e'), true);
 });
+
+test('XSS Corpus (kasus ke-21 script-nested-mutation): keluaran htmlparser2 terverifikasi inert tanpa tag HTML atau re-mutasi', () => {
+  const payload = '<scr<script>ipt>alert(1)</scr</script>ipt>';
+  const firstPass = sanitizeBeritaHtml(payload);
+  const secondPass = sanitizeBeritaHtml(firstPass);
+
+  assert.equal(firstPass, 'ipt&gt;alert(1)ipt&gt;');
+  assert.equal(secondPass, firstPass);
+  assert.equal(firstPass.includes('<'), false);
+  assert.equal(firstPass.toLowerCase().includes('<script'), false);
+});
